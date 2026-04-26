@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Match – AgriExchange</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-inner">
+    <div class="nav-brand">
+      <div class="logo-icon">🌱</div>
+      <div><h1>AgriExchange</h1><span>Sustainable Resource Exchange</span></div>
+    </div>
+    <div class="nav-links">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="resources.html">Resources</a>
+      <a href="post-resource.html">+ Post</a>
+      <a href="transactions.html">Trades</a>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </div>
+</nav>
+
+<div class="dashboard-grid">
+  <aside class="sidebar">
+    <div class="sidebar-profile">
+      <div class="sidebar-avatar" id="user-avatar">A</div>
+      <div class="sidebar-name" id="user-name">Loading...</div>
+      <div class="sidebar-role" id="user-role">—</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html"><span class="nav-icon">🏠</span> Overview</a>
+      <a href="resources.html"><span class="nav-icon">🌾</span> Browse Resources</a>
+      <a href="post-resource.html"><span class="nav-icon">➕</span> Post Resource</a>
+      <a href="transactions.html"><span class="nav-icon">🤝</span> My Trades</a>
+      <a href="match.html" class="active"><span class="nav-icon">🔍</span> Smart Match</a>
+      <a href="#" onclick="logout()" style="color:#d4a574;"><span class="nav-icon">🚪</span> Logout</a>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header">
+      <h2>🔍 Smart Match</h2>
+      <p>Automatically matched resources from complementary users near you</p>
+    </div>
+
+    <!-- Explanation card -->
+    <div class="card" style="margin-bottom:20px; background:linear-gradient(135deg,var(--green-dark),var(--green-mid)); color:white; border:none;">
+      <h3 style="color:white; margin-bottom:8px;">How Smart Match Works</h3>
+      <p style="color:var(--green-pale); font-size:0.9rem;">
+        If you're a <strong>Farmer</strong>, we show resources listed by Animal Husbandry Units (manure, compost) near you.<br/>
+        If you're an <strong>Animal Husbandry Unit</strong>, we show resources from Farmers (grass, crop residue) near you.<br/>
+        Results are sorted by seller rating for best quality first.
+      </p>
+    </div>
+
+    <div id="match-container"><div class="spinner"></div></div>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+requireAuth();
+populateUserUI();
+
+async function loadMatches() {
+  try {
+    const matches = await apiFetch("/match");
+    const el = document.getElementById("match-container");
+
+    if (matches.length === 0) {
+      el.innerHTML = `<div class="empty-state"><div class="icon">🔍</div><p>No matches found in your area yet. Try browsing <a href="resources.html" style="color:var(--green-mid);font-weight:600;">all resources</a> instead.</p></div>`;
+      return;
+    }
+
+    el.innerHTML = `
+      <p style="color:var(--gray-400); margin-bottom:16px;">Found <strong>${matches.length}</strong> matching resources for you:</p>
+      <div class="resources-grid">
+        ${matches.map(r => `
+          <div class="resource-card">
+            <div class="resource-card-header">
+              <span style="font-size:1.4rem;">${getResourceEmoji(r.resource_type)}</span>
+              <span class="resource-type-badge">${r.resource_type.replace("_"," ")}</span>
+              <span class="match-badge">✨ Matched</span>
+            </div>
+            <div class="resource-card-body">
+              <div class="resource-name">${r.name}</div>
+              <div class="resource-meta">
+                <span>📦 ${r.quantity} ${r.unit}</span>
+                <span>📍 ${r.location}</span>
+              </div>
+              <div class="resource-price">${formatCurrency(r.price)} <small style="font-size:0.75rem;color:var(--gray-400);">per ${r.unit}</small></div>
+              <div class="resource-seller">
+                👤 ${r.seller_name} · ${starsHtml(r.seller_rating)}
+              </div>
+              <div class="resource-actions" style="margin-top:14px;">
+                <a href="resources.html" class="btn btn-primary btn-sm">🛒 Go to Resources to Buy</a>
+              </div>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  } catch(err) {
+    showToast(err.message, true);
+    document.getElementById("match-container").innerHTML = `<div class="empty-state"><div class="icon">❌</div><p>${err.message}</p></div>`;
+  }
+}
+
+loadMatches();
+</script>
+</body>
+</html>

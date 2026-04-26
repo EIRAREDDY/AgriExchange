@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Trades – AgriExchange</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-inner">
+    <div class="nav-brand">
+      <div class="logo-icon">🌱</div>
+      <div><h1>AgriExchange</h1><span>Sustainable Resource Exchange</span></div>
+    </div>
+    <div class="nav-links">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="resources.html">Resources</a>
+      <a href="post-resource.html">+ Post</a>
+      <a href="transactions.html" class="active">Trades</a>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </div>
+</nav>
+
+<div class="dashboard-grid">
+  <aside class="sidebar">
+    <div class="sidebar-profile">
+      <div class="sidebar-avatar" id="user-avatar">A</div>
+      <div class="sidebar-name" id="user-name">Loading...</div>
+      <div class="sidebar-role" id="user-role">—</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html"><span class="nav-icon">🏠</span> Overview</a>
+      <a href="resources.html"><span class="nav-icon">🌾</span> Browse Resources</a>
+      <a href="post-resource.html"><span class="nav-icon">➕</span> Post Resource</a>
+      <a href="transactions.html" class="active"><span class="nav-icon">🤝</span> My Trades</a>
+      <a href="match.html"><span class="nav-icon">🔍</span> Smart Match</a>
+      <a href="#" onclick="logout()" style="color:#d4a574;"><span class="nav-icon">🚪</span> Logout</a>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header">
+      <h2>🤝 My Trade History</h2>
+      <p>View all your completed and pending transactions</p>
+    </div>
+
+    <div id="tx-container"><div class="spinner"></div></div>
+  </main>
+</div>
+
+<!-- Agreement Modal -->
+<div class="modal-overlay" id="agreement-modal">
+  <div class="modal">
+    <span class="modal-close" onclick="closeModal('agreement-modal')">✕</span>
+    <h3>📄 Trade Agreement</h3>
+    <p class="sub">AgriExchange Verified Trade Document</p>
+    <div class="agreement-box" id="agreement-text"></div>
+    <button class="btn btn-primary" onclick="downloadAgreement()">⬇️ Download Agreement</button>
+    <button class="btn btn-secondary" style="margin-top:10px;width:100%;" onclick="closeModal('agreement-modal')">Close</button>
+  </div>
+</div>
+
+<!-- Rating Modal -->
+<div class="modal-overlay" id="rating-modal">
+  <div class="modal">
+    <span class="modal-close" onclick="closeModal('rating-modal')">✕</span>
+    <h3>⭐ Rate Your Experience</h3>
+    <p class="sub" id="rating-sub">Share feedback about this trade</p>
+
+    <div class="form-group">
+      <label>Rating (1-5 stars)</label>
+      <select id="rating-value">
+        <option value="5">⭐⭐⭐⭐⭐ Excellent</option>
+        <option value="4">⭐⭐⭐⭐ Good</option>
+        <option value="3">⭐⭐⭐ Average</option>
+        <option value="2">⭐⭐ Poor</option>
+        <option value="1">⭐ Very Poor</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Feedback (Optional)</label>
+      <textarea id="rating-feedback" rows="3" placeholder="Describe your experience with this trade..."></textarea>
+    </div>
+
+    <button class="btn btn-primary" onclick="submitRating()">Submit Rating</button>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+requireAuth();
+populateUserUI();
+const user = getUser();
+let ratingTarget = null;
+
+async function loadTransactions() {
+  try {
+    const txs = await apiFetch("/transactions/my");
+    renderTx(txs);
+  } catch(err) {
+    showToast(err.message, true);
+  }
+}
+
+function renderTx(txs) {
+  const el = document.getElementById("tx-container");
+  if (txs.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="icon">🤝</div><p>No transactions yet. <a href="resources.html" style="color:var(--green-mid);font-weight:600;">Browse resources to start trading!</a></p></div>`;
+    return;
+  }
+
+  el.innerHTML = txs.map(tx => {
+    const isBuyer = tx.buyer_id === user.id;
+    const otherName = isBuyer ? tx.seller_name : tx.buyer_name;
+    const otherId   = isBuyer ? tx.seller_id  : tx.buyer_id;
+
+    return `
+    <div class="card" style="margin-bottom:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
+        <div>
+          <div style="font-family:'Playfair Display',serif; font-size:1.1rem; color:var(--green-dark); margin-bottom:4px;">
+            ${getResourceEmoji(tx.resource_type)} ${tx.resource_name}
+            <span style="font-size:0.8rem;color:var(--gray-400);font-family:'DM Sans',sans-serif;">(${tx.resource_type?.replace("_"," ")})</span>
+          </div>
+          <div style="font-size:0.85rem;color:var(--gray-400);">
+            ${isBuyer ? "📥 Purchased from" : "📤 Sold to"} <strong>${otherName}</strong>
+            · Qty: <strong>${tx.quantity}</strong>
+            · Via: <strong>${tx.payment_method || "N/A"}</strong>
+          </div>
+          <div style="font-size:0.8rem;color:var(--gray-400); margin-top:2px;">
+            📅 ${formatDate(tx.created_at)} · #TX${tx.id}
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:1.4rem;font-weight:700;color:var(--earth);">${formatCurrency(tx.total_price)}</div>
+          <span class="tx-status ${tx.status}">${tx.status}</span>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" onclick="viewAgreement(${tx.id})">📄 View Agreement</button>
+        ${isBuyer
+          ? `<button class="btn btn-sm" style="background:rgba(241,196,15,0.15);color:#b8860b;border:1.5px solid #f1c40f;" onclick="openRating(${tx.id}, ${otherId}, '${otherName}')">⭐ Rate Seller</button>`
+          : ""
+        }
+      </div>
+    </div>`;
+  }).join("");
+}
+
+async function viewAgreement(txId) {
+  try {
+    const data = await apiFetch(`/transactions/${txId}/agreement`);
+    document.getElementById("agreement-text").textContent = data.agreement;
+    document.getElementById("agreement-modal").classList.add("open");
+  } catch(err) {
+    showToast(err.message, true);
+  }
+}
+
+function downloadAgreement() {
+  const text = document.getElementById("agreement-text").textContent;
+  const blob = new Blob([text], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "AgriExchange_Agreement.txt";
+  a.click();
+  showToast("Agreement downloaded!");
+}
+
+function openRating(txId, userId, name) {
+  ratingTarget = { txId, userId };
+  document.getElementById("rating-sub").textContent = `Rate your experience with ${name}`;
+  document.getElementById("rating-feedback").value = "";
+  document.getElementById("rating-value").value = "5";
+  document.getElementById("rating-modal").classList.add("open");
+}
+
+async function submitRating() {
+  if (!ratingTarget) return;
+  const rating = parseInt(document.getElementById("rating-value").value);
+  const feedback = document.getElementById("rating-feedback").value.trim();
+  try {
+    await apiFetch("/ratings", "POST", {
+      rated_user_id: ratingTarget.userId,
+      transaction_id: ratingTarget.txId,
+      rating, feedback
+    });
+    showToast("Rating submitted! Thank you.");
+    closeModal("rating-modal");
+  } catch(err) {
+    showToast(err.message, true);
+  }
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+loadTransactions();
+</script>
+</body>
+</html>

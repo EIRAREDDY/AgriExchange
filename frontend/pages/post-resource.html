@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Post Resource – AgriExchange</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-inner">
+    <div class="nav-brand">
+      <div class="logo-icon">🌱</div>
+      <div><h1>AgriExchange</h1><span>Sustainable Resource Exchange</span></div>
+    </div>
+    <div class="nav-links">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="resources.html">Resources</a>
+      <a href="post-resource.html" class="active">+ Post</a>
+      <a href="transactions.html">Trades</a>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </div>
+</nav>
+
+<div class="dashboard-grid">
+  <aside class="sidebar">
+    <div class="sidebar-profile">
+      <div class="sidebar-avatar" id="user-avatar">A</div>
+      <div class="sidebar-name" id="user-name">Loading...</div>
+      <div class="sidebar-role" id="user-role">—</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html"><span class="nav-icon">🏠</span> Overview</a>
+      <a href="resources.html"><span class="nav-icon">🌾</span> Browse Resources</a>
+      <a href="post-resource.html" class="active"><span class="nav-icon">➕</span> Post Resource</a>
+      <a href="transactions.html"><span class="nav-icon">🤝</span> My Trades</a>
+      <a href="match.html"><span class="nav-icon">🔍</span> Smart Match</a>
+      <a href="#" onclick="logout()" style="color:#d4a574;"><span class="nav-icon">🚪</span> Logout</a>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header">
+      <h2>➕ Post a Resource</h2>
+      <p>List your agricultural resource and connect with buyers</p>
+    </div>
+
+    <div class="card" style="max-width:620px;">
+      <div class="card-header">
+        <h3>Resource Details</h3>
+      </div>
+
+      <div class="form-group">
+        <label>Resource Name</label>
+        <input type="text" id="name" placeholder="e.g. Dry Paddy Straw, Fresh Cow Manure" />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Resource Type</label>
+          <select id="resource-type">
+            <option value="">Select Type</option>
+            <option value="grass">🌾 Grass</option>
+            <option value="crop_residue">🌿 Crop Residue</option>
+            <option value="manure">🪣 Manure</option>
+            <option value="compost">♻️ Compost</option>
+            <option value="other">📦 Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Location / District</label>
+          <input type="text" id="location" placeholder="e.g. Khammam, Telangana" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Quantity Available</label>
+          <input type="number" id="quantity" placeholder="e.g. 500" min="1" />
+        </div>
+        <div class="form-group">
+          <label>Unit</label>
+          <select id="unit">
+            <option value="kg">Kilograms (kg)</option>
+            <option value="tons">Tons</option>
+            <option value="bags">Bags</option>
+            <option value="liters">Liters</option>
+            <option value="units">Units</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Price per Unit (₹)</label>
+        <input type="number" id="price" placeholder="e.g. 12.50" min="0" step="0.01" />
+      </div>
+
+      <div class="form-group">
+        <label>Description (Optional)</label>
+        <textarea id="description" rows="3" placeholder="Add any details about quality, harvest date, transport availability..."></textarea>
+      </div>
+
+      <button class="btn btn-primary" id="post-btn" onclick="postResource()">
+        🌱 Post Resource
+      </button>
+    </div>
+
+    <!-- Preview Section -->
+    <div id="preview-section" style="display:none; max-width:620px; margin-top:20px;">
+      <div class="card">
+        <div class="card-header">
+          <h3>✅ Resource Posted Successfully!</h3>
+        </div>
+        <div id="preview-card"></div>
+        <div style="display:flex;gap:10px;margin-top:16px;">
+          <a href="resources.html" class="btn btn-primary" style="text-decoration:none;">Browse All Resources</a>
+          <a href="dashboard.html" class="btn btn-secondary" style="text-decoration:none;">Go to Dashboard</a>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+requireAuth();
+populateUserUI();
+
+async function postResource() {
+  const name         = document.getElementById("name").value.trim();
+  const resource_type = document.getElementById("resource-type").value;
+  const location     = document.getElementById("location").value.trim();
+  const quantity     = parseFloat(document.getElementById("quantity").value);
+  const unit         = document.getElementById("unit").value;
+  const price        = parseFloat(document.getElementById("price").value) || 0;
+  const description  = document.getElementById("description").value.trim();
+
+  if (!name || !resource_type || !location || !quantity) {
+    showToast("Please fill in all required fields.", true);
+    return;
+  }
+
+  const btn = document.getElementById("post-btn");
+  btn.disabled = true;
+  btn.textContent = "Posting...";
+
+  try {
+    await apiFetch("/resources", "POST", {
+      name, resource_type, location, quantity, unit, price, description
+    });
+
+    showToast("✅ Resource posted successfully!");
+
+    // Show preview
+    document.getElementById("preview-section").style.display = "block";
+    document.getElementById("preview-card").innerHTML = `
+      <div style="display:flex;align-items:center;gap:12px;padding:16px;background:var(--gray-100);border-radius:12px;">
+        <span style="font-size:2.5rem;">${getResourceEmoji(resource_type)}</span>
+        <div>
+          <div style="font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--green-dark);">${name}</div>
+          <div style="color:var(--gray-400);font-size:0.85rem;">
+            📦 ${quantity} ${unit} · 📍 ${location} · ${formatCurrency(price)} per ${unit}
+          </div>
+          <div style="color:var(--gray-400);font-size:0.82rem;">${description || "No description."}</div>
+        </div>
+      </div>
+    `;
+
+    // Reset form
+    ["name","location","quantity","price","description"].forEach(id =>
+      document.getElementById(id).value = "");
+    document.getElementById("resource-type").value = "";
+
+    btn.disabled = false;
+    btn.textContent = "🌱 Post Resource";
+  } catch(err) {
+    showToast(err.message, true);
+    btn.disabled = false;
+    btn.textContent = "🌱 Post Resource";
+  }
+}
+</script>
+</body>
+</html>

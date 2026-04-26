@@ -1,0 +1,8 @@
+Django==6.0.4
+djangorestframework==3.17.1
+django-cors-headers==4.9.0
+PyJWT==2.12.1
+pytz==2026.1.post1
+pymongo==4.16.0
+gunicorn==21.2.0
+whitenoise==6.6.0

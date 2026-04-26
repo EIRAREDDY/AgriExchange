@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard – AgriExchange</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+
+<!-- ─── Navbar ─────────────────────────────────────────────────── -->
+<nav class="navbar">
+  <div class="nav-inner">
+    <div class="nav-brand">
+      <div class="logo-icon">🌱</div>
+      <div>
+        <h1>AgriExchange</h1>
+        <span>Sustainable Resource Exchange</span>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a href="dashboard.html" class="active">Dashboard</a>
+      <a href="resources.html">Resources</a>
+      <a href="post-resource.html">+ Post</a>
+      <a href="transactions.html">Trades</a>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ─── Main Layout ─────────────────────────────────────────────── -->
+<div class="dashboard-grid">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-profile">
+      <div class="sidebar-avatar" id="user-avatar">A</div>
+      <div class="sidebar-name" id="user-name">Loading...</div>
+      <div class="sidebar-role" id="user-role">—</div>
+      <div class="sidebar-rating" id="user-rating">⭐ Loading...</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="active"><span class="nav-icon">🏠</span> Overview</a>
+      <a href="resources.html"><span class="nav-icon">🌾</span> Browse Resources</a>
+      <a href="post-resource.html"><span class="nav-icon">➕</span> Post Resource</a>
+      <a href="transactions.html"><span class="nav-icon">🤝</span> My Trades</a>
+      <a href="match.html"><span class="nav-icon">🔍</span> Smart Match</a>
+      <a href="#" onclick="logout()" style="color:#d4a574;"><span class="nav-icon">🚪</span> Logout</a>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <div class="page-header">
+      <h2>Good day, <span id="greeting-name">Farmer</span>! 👋</h2>
+      <p>Here's a snapshot of your AgriExchange activity</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon green">🌾</div>
+        <div>
+          <div class="stat-value" id="stat-resources">—</div>
+          <div class="stat-label">My Resources</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon earth">🤝</div>
+        <div>
+          <div class="stat-value" id="stat-trades">—</div>
+          <div class="stat-label">Completed Trades</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon blue">⭐</div>
+        <div>
+          <div class="stat-value" id="stat-rating">—</div>
+          <div class="stat-label">My Rating</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Platform Stats -->
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header">
+        <h3>📊 Platform Statistics</h3>
+      </div>
+      <div style="display:grid; grid-template-columns: repeat(3,1fr); text-align:center; gap:10px;">
+        <div><div style="font-size:1.6rem;font-weight:700;color:var(--green-mid);" id="plat-users">—</div><div style="font-size:0.8rem;color:var(--gray-400)">Total Users</div></div>
+        <div><div style="font-size:1.6rem;font-weight:700;color:var(--earth);" id="plat-resources">—</div><div style="font-size:0.8rem;color:var(--gray-400)">Active Listings</div></div>
+        <div><div style="font-size:1.6rem;font-weight:700;color:#3498db;" id="plat-transactions">—</div><div style="font-size:0.8rem;color:var(--gray-400)">Total Trades</div></div>
+      </div>
+    </div>
+
+    <!-- My Posted Resources -->
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header">
+        <h3>🌿 My Posted Resources</h3>
+        <a href="post-resource.html" class="btn btn-secondary btn-sm">+ Post New</a>
+      </div>
+      <div id="my-resources-list"><div class="spinner"></div></div>
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="card">
+      <div class="card-header">
+        <h3>🤝 Recent Transactions</h3>
+        <a href="transactions.html" class="btn btn-secondary btn-sm">View All</a>
+      </div>
+      <div id="recent-tx-list"><div class="spinner"></div></div>
+    </div>
+
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+requireAuth();
+
+const user = getUser();
+
+// Populate user UI
+document.getElementById("greeting-name").textContent = user?.name?.split(" ")[0] || "there";
+populateUserUI();
+
+// ─── Load all dashboard data ───────────────────────────────────
+async function loadDashboard() {
+  try {
+    // Fetch full profile (for rating)
+    const profile = await apiFetch("/me");
+    document.getElementById("user-rating").innerHTML = "⭐ " + (profile.rating || "0.0") + " (" + (profile.rating_count || 0) + " reviews)";
+    document.getElementById("stat-rating").textContent = profile.rating ? profile.rating.toFixed(1) : "N/A";
+
+    // My resources
+    const resources = await apiFetch("/resources/my");
+    document.getElementById("stat-resources").textContent = resources.length;
+    renderMyResources(resources);
+
+    // My transactions
+    const txs = await apiFetch("/transactions/my");
+    const completed = txs.filter(t => t.status === "completed");
+    document.getElementById("stat-trades").textContent = completed.length;
+    renderRecentTx(txs.slice(0, 4));
+
+    // Platform stats
+    const stats = await apiFetch("/stats", "GET", null, false);
+    document.getElementById("plat-users").textContent = stats.total_users;
+    document.getElementById("plat-resources").textContent = stats.active_resources;
+    document.getElementById("plat-transactions").textContent = stats.total_transactions;
+
+  } catch(err) {
+    showToast(err.message, true);
+  }
+}
+
+function renderMyResources(resources) {
+  const el = document.getElementById("my-resources-list");
+  if (resources.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="icon">🌱</div><p>No resources posted yet. <a href="post-resource.html" style="color:var(--green-mid);font-weight:600;">Post your first resource!</a></p></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="resources-grid">${resources.map(r => `
+    <div class="resource-card">
+      <div class="resource-card-header">
+        <span style="font-size:1.4rem;">${getResourceEmoji(r.resource_type)}</span>
+        <span class="resource-type-badge">${r.resource_type.replace("_"," ")}</span>
+        <span style="color:${r.available ? '#b7e4c7' : '#f1948a'}; font-size:0.8rem;">${r.available ? "✓ Active" : "✗ Sold"}</span>
+      </div>
+      <div class="resource-card-body">
+        <div class="resource-name">${r.name}</div>
+        <div class="resource-meta">
+          <span>📦 ${r.quantity} ${r.unit}</span>
+          <span>📍 ${r.location}</span>
+        </div>
+        <div class="resource-price">${formatCurrency(r.price)}</div>
+        <p style="font-size:0.82rem; color:var(--gray-400);">${r.description || ""}</p>
+        <div class="resource-actions">
+          <button class="btn btn-danger btn-sm" onclick="deleteResource(${r.id})">🗑 Delete</button>
+        </div>
+      </div>
+    </div>
+  `).join("")}</div>`;
+}
+
+function renderRecentTx(txs) {
+  const el = document.getElementById("recent-tx-list");
+  if (txs.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="icon">🤝</div><p>No transactions yet.</p></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="tx-list">${txs.map(tx => {
+    const isBuyer = tx.buyer_id === user.id;
+    return `<div class="tx-item">
+      <div class="tx-info">
+        <h4>${tx.resource_name} (${tx.resource_type?.replace("_"," ")})</h4>
+        <p>${isBuyer ? "📥 Bought from " + tx.seller_name : "📤 Sold to " + tx.buyer_name} · ${formatDate(tx.created_at)}</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="tx-amount">${formatCurrency(tx.total_price)}</div>
+        <span class="tx-status ${tx.status}">${tx.status}</span>
+      </div>
+    </div>`;
+  }).join("")}</div>`;
+}
+
+async function deleteResource(id) {
+  if (!confirm("Delete this resource?")) return;
+  try {
+    await apiFetch(`/resources/${id}`, "DELETE");
+    showToast("Resource deleted.");
+    loadDashboard();
+  } catch(err) {
+    showToast(err.message, true);
+  }
+}
+
+loadDashboard();
+</script>
+</body>
+</html>

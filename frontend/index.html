@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriExchange – Sustainable Resource Exchange</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .landing { min-height: 100vh; background: var(--green-dark); display: flex; flex-direction: column; }
+    .land-nav { display: flex; justify-content: space-between; align-items: center; padding: 20px 60px; }
+    .land-brand { display: flex; align-items: center; gap: 12px; color: white; }
+    .land-brand .icon { width: 44px; height: 44px; background: var(--green-light); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+    .land-brand h1 { font-family: 'Playfair Display', serif; font-size: 1.6rem; }
+    .land-nav-links { display: flex; gap: 12px; }
+    .land-nav-links a { color: var(--green-pale); text-decoration: none; padding: 10px 20px; border-radius: 8px; font-weight: 500; transition: all 0.2s; }
+    .land-nav-links a:hover { background: rgba(255,255,255,0.1); color: white; }
+    .land-nav-links .cta { background: var(--green-light); color: var(--green-dark); font-weight: 700; }
+    .land-nav-links .cta:hover { background: white; }
+    .hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 60px 20px; position: relative; overflow: hidden; }
+    .hero::before { content:''; position:absolute; width:600px;height:600px; border-radius:50%; background:rgba(82,183,136,0.08); top:-100px;left:-100px; }
+    .hero::after { content:''; position:absolute; width:400px;height:400px; border-radius:50%; background:rgba(82,183,136,0.06); bottom:-100px;right:-50px; }
+    .hero-content { position: relative; z-index: 1; max-width: 700px; }
+    .hero-badge { display: inline-block; background: rgba(82,183,136,0.2); color: var(--green-pale); padding: 6px 20px; border-radius: 20px; font-size: 0.85rem; margin-bottom: 20px; border: 1px solid rgba(82,183,136,0.3); }
+    .hero h1 { font-family: 'Playfair Display', serif; font-size: 3.8rem; color: white; line-height: 1.1; margin-bottom: 20px; }
+    .hero h1 span { color: var(--green-light); }
+    .hero p { color: var(--green-pale); font-size: 1.15rem; line-height: 1.7; margin-bottom: 40px; }
+    .hero-ctas { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+    .hero-ctas a { padding: 16px 32px; border-radius: 12px; font-weight: 700; font-size: 1rem; text-decoration: none; transition: all 0.25s; }
+    .hero-ctas .primary { background: var(--green-light); color: var(--green-dark); }
+    .hero-ctas .primary:hover { background: white; transform: translateY(-2px); }
+    .hero-ctas .secondary { background: rgba(255,255,255,0.1); color: white; border: 1.5px solid rgba(255,255,255,0.2); }
+    .hero-ctas .secondary:hover { background: rgba(255,255,255,0.2); }
+    .features { background: var(--cream); padding: 80px 20px; }
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; max-width: 1000px; margin: 0 auto; }
+    .feature-card { background: white; border-radius: 16px; padding: 28px; box-shadow: 0 2px 12px rgba(26,61,43,0.08); text-align: center; }
+    .feature-icon { font-size: 2.5rem; margin-bottom: 14px; }
+    .feature-card h3 { font-family: 'Playfair Display', serif; color: var(--green-dark); margin-bottom: 8px; }
+    .feature-card p { color: var(--gray-400); font-size: 0.9rem; }
+    .section-title { text-align: center; margin-bottom: 40px; }
+    .section-title h2 { font-family: 'Playfair Display', serif; font-size: 2.2rem; color: var(--green-dark); }
+    .section-title p { color: var(--gray-400); }
+    footer { background: var(--green-dark); color: var(--green-pale); text-align: center; padding: 24px; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+
+<div class="landing">
+  <nav class="land-nav">
+    <div class="land-brand">
+      <div class="icon">🌱</div>
+      <h1>AgriExchange</h1>
+    </div>
+    <div class="land-nav-links">
+      <a href="pages/login.html">Login</a>
+      <a href="pages/signup.html" class="cta">Get Started Free</a>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <div class="hero-content">
+      <div class="hero-badge">🌍 Sustainable Agriculture Platform</div>
+      <h1>Exchange Agricultural<br/><span>Resources Smartly</span></h1>
+      <p>Connect crop farmers with animal husbandry units. Trade grass, crop residue, manure and compost — with AI-generated agreements and simulated UPI payments.</p>
+      <div class="hero-ctas">
+        <a href="pages/signup.html" class="primary">🌱 Start Exchanging</a>
+        <a href="pages/login.html" class="secondary">Already a member? Login</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="features">
+  <div class="section-title">
+    <h2>Everything You Need</h2>
+    <p>A complete platform for sustainable agricultural resource exchange</p>
+  </div>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🌾</div>
+      <h3>Resource Marketplace</h3>
+      <p>Post and discover grass, crop residue, manure, and compost listings with smart filters.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📄</div>
+      <h3>AI Trade Agreements</h3>
+      <p>Automatically generated, downloadable trade agreements verified by AgriExchange.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💳</div>
+      <h3>UPI Payment Simulation</h3>
+      <p>Google Pay, PhonePe, and other UPI options with simulated payment confirmation.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔍</div>
+      <h3>Smart Matching</h3>
+      <p>Automatically matched supply and demand based on your role and location.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">⭐</div>
+      <h3>Rating System</h3>
+      <p>Rate your trade partners and build a trusted network of verified farmers.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔐</div>
+      <h3>Secure Authentication</h3>
+      <p>JWT-based secure login with separate farmer and animal husbandry unit roles.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>🌱 AgriExchange – Sustainable Resource Exchange Platform · Built with FastAPI + HTML/CSS/JS</p>
+  <p style="margin-top:6px; color:rgba(183,228,199,0.5);">College Project · AgriExchange Verified</p>
+</footer>
+
+<script src="js/api.js"></script>
+<script>
+  // If user is already logged in, redirect to dashboard
+  if (getToken()) {
+    window.location.href = "pages/dashboard.html";
+  }
+</script>
+</body>
+</html>

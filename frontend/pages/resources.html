@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Browse Resources – AgriExchange</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+
+<!-- ─── Navbar ─────────────────────────────────────────────────── -->
+<nav class="navbar">
+  <div class="nav-inner">
+    <div class="nav-brand">
+      <div class="logo-icon">🌱</div>
+      <div><h1>AgriExchange</h1><span>Sustainable Resource Exchange</span></div>
+    </div>
+    <div class="nav-links">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="resources.html" class="active">Resources</a>
+      <a href="post-resource.html">+ Post</a>
+      <a href="transactions.html">Trades</a>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </div>
+</nav>
+
+<div class="dashboard-grid">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-profile">
+      <div class="sidebar-avatar" id="user-avatar">A</div>
+      <div class="sidebar-name" id="user-name">Loading...</div>
+      <div class="sidebar-role" id="user-role">—</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html"><span class="nav-icon">🏠</span> Overview</a>
+      <a href="resources.html" class="active"><span class="nav-icon">🌾</span> Browse Resources</a>
+      <a href="post-resource.html"><span class="nav-icon">➕</span> Post Resource</a>
+      <a href="transactions.html"><span class="nav-icon">🤝</span> My Trades</a>
+      <a href="match.html"><span class="nav-icon">🔍</span> Smart Match</a>
+      <a href="#" onclick="logout()" style="color:#d4a574;"><span class="nav-icon">🚪</span> Logout</a>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <div class="page-header">
+      <h2>🌾 Browse Resources</h2>
+      <p>Find and purchase agricultural resources from verified sellers</p>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <input type="text" id="search" placeholder="🔍 Search by name or description..." />
+      <select id="filter-type">
+        <option value="">All Types</option>
+        <option value="grass">🌾 Grass</option>
+        <option value="crop_residue">🌿 Crop Residue</option>
+        <option value="manure">🪣 Manure</option>
+        <option value="compost">♻️ Compost</option>
+        <option value="other">📦 Other</option>
+      </select>
+      <input type="text" id="filter-location" placeholder="📍 Filter by location..." />
+      <button onclick="loadResources()">Search</button>
+    </div>
+
+    <!-- Resources Grid -->
+    <div id="resources-container"><div class="spinner"></div></div>
+  </main>
+</div>
+
+<!-- ─── Buy Modal ─────────────────────────────────────────────── -->
+<div class="modal-overlay" id="buy-modal">
+  <div class="modal">
+    <span class="modal-close" onclick="closeModal('buy-modal')">✕</span>
+    <h3>🛒 Purchase Resource</h3>
+    <p class="sub" id="buy-resource-title">—</p>
+
+    <div class="form-group">
+      <label>Quantity to Buy</label>
+      <input type="number" id="buy-qty" placeholder="Enter quantity" min="1" />
+      <small id="buy-unit-label" style="color:var(--gray-400); margin-top:4px; display:block;"></small>
+    </div>
+
+    <div class="form-group">
+      <label>Total Price</label>
+      <div id="buy-total" style="font-size:1.4rem;font-weight:700;color:var(--earth); padding:10px 0;">₹0</div>
+    </div>
+
+    <div class="divider"></div>
+    <p style="font-weight:600; margin-bottom:10px;">💳 Select Payment Method</p>
+
+    <div class="upi-options">
+      <div class="upi-option" onclick="selectUPI(this, 'Google Pay')">
+        <span class="upi-icon">📱</span> Google Pay
+      </div>
+      <div class="upi-option" onclick="selectUPI(this, 'PhonePe')">
+        <span class="upi-icon">💜</span> PhonePe
+      </div>
+      <div class="upi-option" onclick="selectUPI(this, 'Other UPI')">
+        <span class="upi-icon">🏦</span> Other UPI
+      </div>
+    </div>
+
+    <div id="selected-upi" style="color:var(--gray-400); font-size:0.85rem; margin-bottom:16px;"></div>
+
+    <button class="btn btn-primary" onclick="confirmBuy()">
+      ✅ Confirm & Pay
+    </button>
+  </div>
+</div>
+
+<!-- ─── Agreement Modal ───────────────────────────────────────── -->
+<div class="modal-overlay" id="agreement-modal">
+  <div class="modal">
+    <span class="modal-close" onclick="closeModal('agreement-modal')">✕</span>
+    <h3>📄 Trade Agreement</h3>
+    <p class="sub">Your transaction is complete. Save your agreement below.</p>
+
+    <div class="agreement-box" id="agreement-text"></div>
+
+    <button class="btn btn-primary" onclick="downloadAgreement()">
+      ⬇️ Download Agreement (.txt)
+    </button>
+    <button class="btn btn-secondary" style="margin-top:10px; width:100%;" onclick="closeModal('agreement-modal')">
+      Close
+    </button>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+requireAuth();
+populateUserUI();
+
+const user = getUser();
+let currentResource = null;
+let selectedPayment = "";
+
+// ─── Load Resources ────────────────────────────────────────────
+async function loadResources() {
+  document.getElementById("resources-container").innerHTML = '<div class="spinner"></div>';
+  try {
+    const search   = document.getElementById("search").value.trim();
+    const type     = document.getElementById("filter-type").value;
+    const location = document.getElementById("filter-location").value.trim();
+
+    let url = "/resources?";
+    if (search)   url += `search=${encodeURIComponent(search)}&`;
+    if (type)     url += `resource_type=${type}&`;
+    if (location) url += `location=${encodeURIComponent(location)}&`;
+
+    const resources = await apiFetch(url, "GET", null, false);
+    renderResources(resources);
+  } catch(err) {
+    showToast(err.message, true);
+    document.getElementById("resources-container").innerHTML = `<div class="empty-state"><div class="icon">❌</div><p>${err.message}</p></div>`;
+  }
+}
+
+function renderResources(resources) {
+  const el = document.getElementById("resources-container");
+  if (resources.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="icon">🌿</div><p>No resources found. Try different filters.</p></div>`;
+    return;
+  }
+
+  el.innerHTML = `<div class="resources-grid">${resources.map(r => {
+    const isOwn = r.user_id === user?.id;
+    return `<div class="resource-card">
+      <div class="resource-card-header">
+        <span style="font-size:1.4rem;">${getResourceEmoji(r.resource_type)}</span>
+        <span class="resource-type-badge">${r.resource_type.replace("_"," ")}</span>
+      </div>
+      <div class="resource-card-body">
+        <div class="resource-name">${r.name}</div>
+        <div class="resource-meta">
+          <span>📦 ${r.quantity} ${r.unit}</span>
+          <span>📍 ${r.location}</span>
+        </div>
+        <div class="resource-price">${formatCurrency(r.price)} <small style="font-size:0.75rem;color:var(--gray-400);">per ${r.unit}</small></div>
+        <div class="resource-seller">
+          👤 ${r.seller_name} · ${r.seller_role} · ${starsHtml(r.seller_rating)}
+        </div>
+        <p style="font-size:0.82rem; color:var(--gray-400); margin-top:6px;">${r.description || ""}</p>
+        <div class="resource-actions">
+          ${isOwn
+            ? `<span style="color:var(--gray-400); font-size:0.85rem; font-style:italic;">Your listing</span>`
+            : `<button class="btn btn-primary btn-sm" onclick='openBuyModal(${JSON.stringify(r)})'>🛒 Buy Now</button>`
+          }
+        </div>
+      </div>
+    </div>`;
+  }).join("")}</div>`;
+}
+
+// ─── Buy Modal ─────────────────────────────────────────────────
+function openBuyModal(resource) {
+  currentResource = resource;
+  selectedPayment = "";
+  document.getElementById("buy-resource-title").textContent = `${resource.name} · ${resource.seller_name}`;
+  document.getElementById("buy-unit-label").textContent = `Available: ${resource.quantity} ${resource.unit}`;
+  document.getElementById("buy-qty").value = "";
+  document.getElementById("buy-total").textContent = "₹0";
+  document.getElementById("selected-upi").textContent = "";
+  // Deselect all UPI options
+  document.querySelectorAll(".upi-option").forEach(el => el.classList.remove("selected"));
+  document.getElementById("buy-modal").classList.add("open");
+}
+
+document.getElementById("buy-qty").addEventListener("input", function() {
+  if (!currentResource) return;
+  const qty = parseFloat(this.value) || 0;
+  const total = qty * currentResource.price;
+  document.getElementById("buy-total").textContent = formatCurrency(total);
+});
+
+function selectUPI(el, method) {
+  document.querySelectorAll(".upi-option").forEach(e => e.classList.remove("selected"));
+  el.classList.add("selected");
+  selectedPayment = method;
+  document.getElementById("selected-upi").textContent = `✅ Selected: ${method}`;
+}
+
+async function confirmBuy() {
+  const qty = parseFloat(document.getElementById("buy-qty").value);
+  if (!qty || qty <= 0) { showToast("Enter a valid quantity.", true); return; }
+  if (!selectedPayment) { showToast("Please select a payment method.", true); return; }
+  if (qty > currentResource.quantity) { showToast("Quantity exceeds available stock.", true); return; }
+
+  const total = qty * currentResource.price;
+
+  try {
+    const result = await apiFetch("/transactions", "POST", {
+      seller_id:      currentResource.user_id,
+      resource_id:    currentResource.id,
+      quantity:       qty,
+      total_price:    total,
+      payment_method: selectedPayment
+    });
+
+    closeModal("buy-modal");
+    showToast("✅ Payment simulated! Transaction complete.");
+
+    // Show agreement
+    document.getElementById("agreement-text").textContent = result.agreement;
+    document.getElementById("agreement-modal").classList.add("open");
+
+    loadResources();
+  } catch(err) {
+    showToast(err.message, true);
+  }
+}
+
+function downloadAgreement() {
+  const text = document.getElementById("agreement-text").textContent;
+  const blob = new Blob([text], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "AgriExchange_Agreement.txt";
+  a.click();
+  showToast("Agreement downloaded!");
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+loadResources();
+</script>
+</body>
+</html>
